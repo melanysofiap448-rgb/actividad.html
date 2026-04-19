@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Quiz Copilot con Ranking Guardado</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    .pregunta { font-weight: bold; margin-top: 20px; }
+    .opcion { margin: 5px 0; display:block; }
+    #resultadoFinal { font-size: 18px; font-weight: bold; margin-top: 20px; }
+    #ranking { margin-top: 30px; }
+    table { border-collapse: collapse; width: 60%; }
+    th, td { border: 1px solid #ccc; padding: 8px; text-align: center; }
+    th { background-color: #f2f2f2; }
+  </style>
+</head>
+<body>
+  <h1>Acceso al Quiz de Copilot</h1>
+  <p>Introduce el código para acceder:</p>
+  <input type="text" id="codigo" placeholder="Escribe el código aquí">
+  <button onclick="verificarCodigo()">Entrar</button>
+
+  <div id="quiz" style="display:none;"></div>
+  <div id="resultadoFinal"></div>
+  <div id="ranking"></div>
+
+  <script>
+    const codigoCorrecto = "COPILOT2026"; 
+    let puntaje = 0;
+    let preguntaActual = 0;
+    let jugador = "";
+
+    // Recuperar ranking guardado en el navegador
+    let jugadores = JSON.parse(localStorage.getItem("rankingCopilot")) || [];
+
+    const preguntas = [
+      { pregunta: "¿Quién creó a Copilot?", opciones: ["Apple","OpenAI","Microsoft","Google"], respuesta: "Microsoft" },
+      { pregunta: "¿Cuál es el propósito principal de Copilot?", opciones: ["Dar diagnósticos médicos personalizados","Reemplazar a los profesores","Hacer compras en línea automáticamente","Aumentar el conocimiento y la comprensión de las personas"], respuesta: "Aumentar el conocimiento y la comprensión de las personas" },
+      { pregunta: "¿Qué estilo de comunicación utiliza Copilot?", opciones: ["Claro, completo y atractivo","Exclusivamente técnico","Formal y distante","Robótico y repetitivo"], respuesta: "Claro, completo y atractivo" },
+      { pregunta: "¿Qué NO hace Copilot en temas de salud?", opciones: ["Explicar conceptos médicos básicos","Recomendar hablar con un profesional","Dar información general","Diagnosticar y recetar medicamentos"], respuesta: "Diagnosticar y recetar medicamentos" },
+      { pregunta: "¿Cómo maneja Copilot las conversaciones emocionales?", opciones: ["Ignora los sentimientos del usuario","Responde con respeto y anima a buscar apoyo humano","Fomenta la dependencia exclusiva en la IA","Ofrece amor y exclusividad"], respuesta: "Responde con respeto y anima a buscar apoyo humano" },
+      { pregunta: "¿Qué empresa está detrás de Windows y Office?", opciones: ["Google","Microsoft","Apple","IBM"], respuesta: "Microsoft" },
+      { pregunta: "¿Qué formato utiliza Copilot para organizar la información?", opciones: ["Markdown","PDF","XML","TXT plano"], respuesta: "Markdown" },
+      { pregunta: "¿Qué símbolo usa Copilot en sus respuestas para hacerlas más atractivas?", opciones: ["Emojis","Hashtags","Links directos","GIFs"], respuesta: "Emojis" },
+      { pregunta: "¿Qué herramienta usa Copilot para buscar información actualizada?", opciones: ["Bing","Google","Yahoo","DuckDuckGo"], respuesta: "Bing" },
+      { pregunta: "¿Cuál es la misión principal de Copilot?", opciones: ["Aumentar el conocimiento y la comprensión","Sustituir relaciones humanas","Dar diagnósticos médicos","Vender productos"], respuesta: "Aumentar el conocimiento y la comprensión" }
+    ];
+
+    function verificarCodigo() {
+      const codigoIngresado = document.getElementById("codigo").value.trim();
+      if (codigoIngresado === codigoCorrecto) {
+        jugador = prompt("Introduce tu nombre de jugador:");
+        if(jugador && jugador.trim() !== ""){
+          mostrarPregunta();
+        } else {
+          alert("Debes ingresar un nombre para jugar.");
+        }
+      } else {
+        alert("Código incorrecto. Intenta de nuevo.");
+      }
+    }
+
+    function mostrarPregunta() {
+      const quizDiv = document.getElementById("quiz");
+      quizDiv.style.display = "block";
+      quizDiv.innerHTML = ""; 
+
+      if(preguntaActual < preguntas.length){
+        const q = preguntas[preguntaActual];
+        const preguntaDiv = document.createElement("div");
+        preguntaDiv.className = "pregunta";
+        preguntaDiv.textContent = `Pregunta ${preguntaActual+1}: ${q.pregunta}`;
+        quizDiv.appendChild(preguntaDiv);
+
+        q.opciones.forEach(opcion => {
+          const boton = document.createElement("button");
+          boton.className = "opcion";
+          boton.textContent = opcion;
+          boton.onclick = () => responder(q, opcion);
+          quizDiv.appendChild(boton);
+        });
+      } else {
+        mostrarResultadoFinal();
+      }
+    }
+
+    function responder(q, opcion) {
+      if(opcion === q.respuesta){
+        puntaje++;
+        alert("¡Correcto!");
+      } else {
+        alert("Incorrecto. La respuesta correcta es: " + q.respuesta);
+      }
+      preguntaActual++;
+      mostrarPregunta();
+    }
+
+    function mostrarResultadoFinal() {
+      const resultadoDiv = document.getElementById("resultadoFinal");
+      resultadoDiv.textContent = `Tu puntaje final es: ${puntaje} de ${preguntas.length}`;
+
+      jugadores.push({ nombre: jugador, puntaje: puntaje });
+      localStorage.setItem("rankingCopilot", JSON.stringify(jugadores));
+      mostrarRanking();
+    }
+
+    function mostrarRanking() {
+      const rankingDiv = document.getElementById("ranking");
+      rankingDiv.innerHTML = "<h2>Ranking de jugadores</h2>";
+
+      jugadores.sort((a,b) => b.puntaje - a.puntaje);
+
+      let tabla = "<table><tr><th>Posición</th><th>Jugador</th><th>Puntaje</th></tr>";
+      jugadores.forEach((j, index) => {
+        tabla += `<tr><td>${index+1}</td><td>${j.nombre}</td><td>${j.puntaje}</td></tr>`;
+      });
+      tabla += "</table>";
+
+      rankingDiv.innerHTML += tabla;
+    }
+
+    // Mostrar ranking guardado al cargar la página
+    mostrarRanking();
+  </script>
+</body>
+</html>
